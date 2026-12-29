@@ -1,3 +1,4 @@
+import { streamChunks } from "../../shared/stream.ts";
 import { buildApk } from "../../android/build.ts";
 import { latestAlpha, selectedSplits } from "../../android/splits.ts";
 import type { Progress } from "../../shared/progress.ts";
@@ -80,7 +81,7 @@ async function downloadApk(version: number, split: string): Promise<Blob> {
             }
 
             let nextProgress = 0;
-            for await (const chunk of response.body) {
+            for await (const chunk of streamChunks(response.body)) {
                 clearTimeout(timer);
                 timer = setTimeout(abortStalledDownload, stallTimeout);
                 chunks.push(chunk);

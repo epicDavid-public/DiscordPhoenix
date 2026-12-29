@@ -1,3 +1,4 @@
+import { streamChunks } from "./stream.ts";
 import { type Bytes, concat, text, utf8, view } from "./binary.ts";
 
 export interface Entry {
@@ -99,7 +100,7 @@ export async function storeFile(name: string, file: ReadableStream<Bytes>, unixM
     let buffered = 0;
     let crc = 0xffffffff;
 
-    for await (const chunk of file) {
+    for await (const chunk of streamChunks(file)) {
         crc = updateCrc(crc, chunk);
         chunks.push(chunk);
         buffered += chunk.length;
@@ -138,7 +139,7 @@ export async function compressFile(
     const compressed = checksummed.pipeThrough(new CompressionStream("deflate-raw"));
     // Chromium can fail to buffer a large stream as a Blob when temporary disk space is low.
     const chunks: Bytes[] = [];
-    for await (const chunk of compressed) {
+    for await (const chunk of streamChunks(compressed)) {
         chunks.push(chunk);
     }
     const body = new Blob(chunks);
